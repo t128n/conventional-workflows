@@ -25,7 +25,7 @@ check-id    = <category> [ "/" <component> ] "/" <action>
 
 - File: `.github/workflows/<workflow-id>.yml`
 - Job `name`: `<check-id>`
-- Lowercase ASCII, kebab-case segments
+- Lowercase letters, kebab-case segments
 - Exactly one optional component
 - A gate uses the category alone as its check id: `ci` or `ci/web`
 
