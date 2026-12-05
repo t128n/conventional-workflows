@@ -4,6 +4,8 @@ Conventional Workflows is a naming standard for GitHub Actions workflow files an
 
 GitHub has no official naming standard for workflows or checks. This document defines one. It borrows the shape of Conventional Commits and Conventional Branches.
 
+Agent skill: [SKILL.md](SKILL.md).
+
 ## Why this exists
 
 A required status check is a contract between the ruleset and continuous integration (CI). Names such as `test`, `fast`, or `Typecheck, test and build` change when a job is renamed or split, and then merges block. A fixed gate name removes that coupling.
