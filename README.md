@@ -146,3 +146,7 @@ The workflow `name` field is display only, for example `name: CI: web test`. Nev
 ## Versioning
 
 Version 1 is this document. A breaking change, such as a new category, a renamed action, or a different gate grammar, produces a new version. Additive clarifications stay in version 1.
+
+## License
+
+Licensed under the [Creative Commons Attribution 4.0 International license](https://creativecommons.org/licenses/by/4.0/).
