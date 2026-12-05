@@ -89,6 +89,7 @@ Version 1 allows only these ids. Adding an id is a spec change.
 | `release-publish.yml` | `release/publish` | tag `v*` | no | the repo is a library or app |
 | `docs-deploy.yml` | `docs/deploy` | main | no | the repo has a Pages site |
 | `ops-drift-check.yml` | `ops/drift-check` | weekly | no | the repo manages infrastructure or external config |
+| `ops-sync.yml` | `ops/sync` | schedule, dispatch | no | the repo inventory syncs with GitHub |
 | `ops-verify.yml` | `ops/verify` | pull request | no | the repo enforces policy, including this spec |
 
 A repository needs the gate and only the leaves that match its concerns:
@@ -141,7 +142,7 @@ jobs:
 | monorepo | `ci-web.yml` | `ci/web` | optional |
 | monorepo | `ci.yml` | `ci` | yes |
 
-The workflow `name` field is display only, for example `name: CI: web test`. Never use it as a required context.
+The workflow `name` field is display only, for example `name: "CI: web test"`. Never use it as a required context.
 
 ## Versioning
 
