@@ -22,7 +22,7 @@ Monorepo:
 | File | Job `name` | Required |
 |---|---|---|
 | `ci.yml` | `ci/web/test` | no |
-| `ci.yml` | `ci/web` | optional |
+| `ci.yml` | `ci/web` | no |
 | `ci.yml` | `ci` | yes |
 
 ## Workflows
@@ -38,7 +38,7 @@ Monorepo:
 
 ### Add a required check
 
-- Require only the gate: `ci` or `ci/<component>`. Never require a CI job.
+- Require only the gate: `ci`. Never require a CI job or a component summary.
 - Put the gate and its jobs in `ci.yml`; `needs` does not cross workflow files.
 - Run the gate on every pull request. Do not use `paths` or `paths-ignore`; a skipped required check stays pending.
 - Use `if: always()`, depend on the jobs, fail on `failure` or `cancelled`, treat `skipped` as pass.
@@ -58,11 +58,49 @@ jobs:
         run: exit 1
 ```
 
+### Monorepo
+
+Keep every component's checks in `ci.yml`, with its own jobs and a component summary:
+
+```yaml
+jobs:
+  web-test:
+    name: ci/web/test
+  web:
+    name: ci/web
+    needs: [web-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+  api-test:
+    name: ci/api/test
+  api:
+    name: ci/api
+    needs: [api-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+  ci:
+    name: ci
+    needs: [web, api]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+```
+
+Require only `ci`. A component summary is a job, not a second required check; `ci` already fails when a component fails. Skip untouched components with a job-level `if`; a skipped summary counts as pass.
+
 ### Review existing workflows
 
 - `ci.yml` exists and runs on every pull request.
 - Every pull-request check is a job in `ci.yml`.
-- The gate is named `ci` (or `ci/<component>`), uses `if: always()`, needs the jobs, and fails on failure or cancelled.
+- The gate is named `ci`, uses `if: always()`, needs the jobs, and fails on failure or cancelled.
 - Only gates are required in branch protection.
 - Every other file is `<category>[-<component>]-<action>.yml` with one primary effect.
 - Job `name` matches the check id.

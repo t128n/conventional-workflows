@@ -32,7 +32,7 @@ check-id = <category> [ "/" <component> ] "/" <action>
 - Job `name`: `<check-id>`
 - Lowercase letters, kebab-case segments
 - Exactly one optional component
-- A gate uses the category alone as its check id: `ci` or `ci/web`
+- The required gate uses the category alone: `ci`. A component summary uses `ci/<component>` and is never required.
 
 Every check that gates a pull request is a job in `ci.yml`. The file is the one exception to the one-effect rule, because the gate must share its file to depend on its jobs.
 
@@ -116,8 +116,8 @@ Only `ci.yml` gates a merge. The other workflows trigger on tags, schedules, or 
 Only gates count as required checks. Never require a CI job (`ci/lint`, `ci/test`, …) or any other leaf.
 
 - Always require `ci`.
-- You may require `ci/<component>` per component in a monorepo.
 - Run `ci.yml` on every pull request. Do not use `paths`, `paths-ignore`, or any filter that can skip the workflow. GitHub leaves a skipped required check pending and blocks the merge.
+- Do not require a component summary (`ci/web`); `ci` already waits for it.
 - Put every check that must gate a pull request as a job in `ci.yml`.
 - Use `if: always()` in the gate, depend on the jobs, fail on `failure` or `cancelled`, and treat `skipped` as pass.
 - Never rename a gate. Rename CI jobs and other workflows at any time.
@@ -147,6 +147,53 @@ jobs:
         run: exit 1
 ```
 
+## Monorepos
+
+A component keeps its own jobs because its checks differ: `ci/web/test` runs the frontend suite, `ci/api/test` the backend suite. Group each component's jobs in a component summary, then let `ci` wait for the component summaries.
+
+```yaml
+jobs:
+  web-lint:
+    name: ci/web/lint
+  web-test:
+    name: ci/web/test
+  web:
+    name: ci/web
+    needs: [web-lint, web-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+  api-test:
+    name: ci/api/test
+  api:
+    name: ci/api
+    needs: [api-test]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+  ci:
+    name: ci
+    needs: [web, api]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+```
+
+Require `ci`. A component summary is a job, not a second required check: `ci` already fails when `ci/web` or `ci/api` fails, so a component summary is never required.
+
+Skip untouched components with a job-level `if` and a change-detection job. A skipped component summary reports `skipped`, which the parent gate treats as pass.
+
+Keep matrix jobs inside the component and out of the summaries.
+
 ## Examples
 
 | Repo | File | Job `name` | Required |
@@ -156,7 +203,7 @@ jobs:
 | single | `ci.yml` | `ci` | yes |
 | single | `release-publish.yml` | `release/publish` | no |
 | monorepo | `ci.yml` | `ci/web/test` | no |
-| monorepo | `ci.yml` | `ci/web` | optional |
+| monorepo | `ci.yml` | `ci/web` | no |
 | monorepo | `ci.yml` | `ci` | yes |
 
 The workflow `name` field is display only, for example `name: "CI: verify"`. Never use it as a required context.
